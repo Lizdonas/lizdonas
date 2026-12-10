@@ -1,0 +1,26 @@
+{
+  "name": "liz-donas",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Plataforma web SPA para Liz Donas con catálogo artesanal, donas 3D interactivas y pedidos vía WhatsApp",
+  "scripts": {
+    "dev": "vite --port=3000 --host=0.0.0.0",
+    "build": "vite build",
+    "start": "node server.js",
+    "preview": "vite preview",
+    "clean": "node -e \"const fs = require('fs'); fs.rmSync('dist', { recursive: true, force: true });\"",
+    "stock": "node server/stock.js"
+  },
+  "devDependencies": {
+    "vite": "^8.3.0"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "disposable-email-domains": "^1.0.62",
+    "dotenv": "^18.0.9",
+    "nodemailer": "^10.4.0",
+    "pg": "^8.23.1",
+    "web-push": "^4.0.0"
+  }
+}

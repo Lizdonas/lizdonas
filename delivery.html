@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Liz Donas — Panel de Repartidores (Delivery)</title>
+  <meta name="description" content="Panel móvil y web para repartidores de Liz Donas: disponibilidad en tiempo real, encargos asignados, entregas y notificaciones push.">
+  <meta name="theme-color" content="#3b1f14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Liz Donas Delivery">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    :root {
+      --choco: #3b1f14;
+      --choco-2: #592e1d;
+      --cream: #fff9f2;
+      --cream-2: #f7efe5;
+      --mint: #1fbdb2;
+      --mint-700: #138a82;
+      --pink: #ff7eaa;
+      --pink-600: #e04d84;
+      --ink: #2b1d16;
+      --ink-2: #6b564b;
+      --line: #e9ddd2;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --shadow: 0 12px 32px -12px rgba(59, 31, 20, 0.16);
+      --r: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+      padding-bottom: calc(28px + env(safe-area-inset-bottom));
+    }
+    h1, h2, h3 { font-family: 'Fraunces', Georgia, serif; margin: 0; color: var(--choco); }
+    button { font-family: inherit; cursor: pointer; }
+
+    /* INPUTS */
+    .input {
+      width: 100%;
+      height: 46px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--line);
+      background: #fff;
+      font-size: 14.5px;
+      color: var(--ink);
+      outline: none;
+    }
+    .input:focus { border-color: var(--mint); box-shadow: 0 0 0 3px rgba(31,189,178,.15); }
+
+    /* TOPBAR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--choco);
+      color: #fff;
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      box-shadow: 0 6px 20px rgba(59,31,20,.18);
+    }
+    .topbar__inner {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img {
+      width: 42px; height: 42px; border-radius: 12px; background: #fff; padding: 3px; object-fit: contain;
+    }
+    .brand__title { font-family: 'Fraunces', serif; font-size: 18px; font-weight: 700; color: #fff; line-height: 1.1; }
+    .brand__sub { font-size: 12px; color: #e8d5c8; display: block; margin-top: 2px; }
+    .topbar__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 40px;
+      padding: 0 15px;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      font-size: 13.5px;
+      font-weight: 700;
+      transition: transform .12s ease, opacity .15s ease, background .15s ease;
+      text-decoration: none;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn--mint { background: var(--mint); color: #fff; }
+    .btn--choco { background: var(--choco); color: #fff; }
+    .btn--ok { background: var(--ok); color: #fff; }
+    .btn--warn { background: var(--warn); color: #fff; }
+    .btn--ghost { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.22); }
+    .btn--outline { background: #fff; color: var(--choco); border-color: var(--line); }
+    .btn--sm { height: 34px; padding: 0 12px; font-size: 12.5px; border-radius: 10px; }
+    .btn--lg { height: 48px; padding: 0 18px; font-size: 15px; width: 100%; }
+
+    /* MAIN CONTAINER */
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 18px 16px;
+      display: grid;
+      gap: 18px;
+    }
+
+    /* AVAILABILITY CARD */
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .avail-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .avail-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 12px 8px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--cream);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 13px;
+      transition: all .15s ease;
+    }
+    .avail-btn i { font-size: 18px; }
+    .avail-btn.is-active[data-status="disponible"] {
+      border-color: var(--ok); background: rgba(16,185,129,.12); color: #065f46;
+    }
+    .avail-btn.is-active[data-status="ocupado"] {
+      border-color: var(--warn); background: rgba(245,158,11,.14); color: #92400e;
+    }
+    .avail-btn.is-active[data-status="desconectado"] {
+      border-color: #9ca3af; background: #f3f4f6; color: #374151;
+    }
+
+    /* KPIS */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .kpi {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+    }
+    .kpi__val { font-family: 'Fraunces', serif; font-size: 24px; font-weight: 700; color: var(--choco); }
+    .kpi__lbl { font-size: 12px; color: var(--ink-2); font-weight: 600; margin-top: 2px; }
+
+    /* TABS */
+    .tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .seg {
+      display: inline-flex;
+      background: var(--cream-2);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+    }
+    .seg button {
+      border: 0; background: transparent; padding: 8px 14px; border-radius: 9px;
+      font-weight: 700; font-size: 13px; color: var(--ink-2);
+    }
+    .seg button.is-active { background: var(--choco); color: #fff; }
+
+    /* ORDER CARDS */
+    .orders-list { display: grid; gap: 14px; }
+    .order-card {
+      background: #fff;
+      border: 1.5px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: grid;
+      gap: 12px;
+    }
+    .order-card--done { opacity: 0.85; border-style: dashed; }
+    .order-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      border-bottom: 1px dashed var(--line);
+      padding-bottom: 10px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    }
+    .badge--pendiente { background: #fef3c7; color: #92400e; }
+    .badge--en_camino { background: #dbeafe; color: #1e40af; }
+    .badge--entregado { background: #d1fae5; color: #065f46; }
+    .badge--anulado { background: #fee2e2; color: #991b1b; }
+
+    .info-grid {
+      display: grid;
+      gap: 6px;
+      font-size: 13.5px;
+    }
+    .info-row { display: flex; align-items: flex-start; gap: 8px; }
+    .info-row i { width: 18px; color: var(--mint-700); margin-top: 2px; flex-shrink: 0; text-align: center; }
+
+    .items-box {
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .order-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 4px;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      background: #fff;
+      border: 1.5px dashed var(--line);
+      border-radius: 18px;
+      color: var(--ink-2);
+    }
+
+    /* TOAST (centrado siempre) */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 24px);
+      background: var(--choco);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 14px 36px rgba(0,0,0,.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: all .25s ease;
+      z-index: 300;
+      max-width: calc(100vw - 28px);
+      text-align: center;
+    }
+    .toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .kpi { padding: 10px 6px; }
+      .kpi__val { font-size: 20px; }
+      .avail-grid { gap: 8px; }
+      .avail-btn { padding: 10px 4px; font-size: 12px; }
+      .topbar__inner { gap: 8px; }
+      .brand__title { font-size: 16px; }
+      .brand__sub { font-size: 11px; }
+      .topbar__actions { width: 100%; justify-content: flex-end; }
+      .topbar__actions .btn--sm { height: 34px; padding: 0 11px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Splash Preloader PWA Liz Donas (Anillo Segmentado) -->
+  <style>
+    #lizSplash {
+      position: fixed; inset: 0; z-index: 99999;
+      display: grid; place-items: center;
+      background: radial-gradient(circle at 50% 42%, #4a2618 0%, #2b150d 72%, #1d0e08 100%);
+      transition: opacity .35s ease, visibility .35s ease;
+    }
+    #lizSplash.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .liz-loader { position: relative; width: 158px; height: 158px; display: grid; place-items: center; }
+    .liz-loader__ring { width: 158px; height: 158px; animation: lizRingSpin 1.15s linear infinite; filter: drop-shadow(0 0 12px rgba(31,189,178,.35)); }
+    .liz-loader__center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+    .liz-loader__logo { width: 54px; height: 54px; border-radius: 15px; background: #fff9f2; padding: 4px; object-fit: contain; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+    .liz-loader__txt { font-family: 'Plus Jakarta Sans',system-ui,sans-serif; font-size: 11px; font-weight: 800; letter-spacing: .16em; color: #74dbd2; animation: lizPulse 1.2s ease-in-out infinite; }
+    @keyframes lizRingSpin { to { transform: rotate(360deg); } }
+    @keyframes lizPulse { 0%,100% { opacity: .6; } 50% { opacity: 1; } }
+  </style>
+  <div id="lizSplash" role="status" aria-label="Cargando Panel Delivery Liz Donas">
+    <div class="liz-loader">
+      <svg class="liz-loader__ring" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="lizRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#1fbdb2"/>
+            <stop offset="55%" stop-color="#ff7eaa"/>
+            <stop offset="100%" stop-color="#fff9f2"/>
+          </linearGradient>
+        </defs>
+        <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,249,242,0.1)" stroke-width="10" stroke-dasharray="14 6"/>
+        <circle cx="60" cy="60" r="50" fill="none" stroke="url(#lizRingGrad)" stroke-width="10" stroke-linecap="butt" stroke-dasharray="14 6 14 6 14 6 14 6 14 6 14 6 14 6 14 140"/>
+      </svg>
+      <div class="liz-loader__center">
+        <img class="liz-loader__logo" src="/icons/icon-192.png" alt="Liz Donas">
+        <span class="liz-loader__txt">CARGANDO...</span>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var t0 = Date.now(), hidden = false;
+      function hide() {
+        if (hidden) return; hidden = true;
+        var el = document.getElementById('lizSplash');
+        if (el) { el.classList.add('is-hidden'); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 380); }
+      }
+      function scheduleHide() { setTimeout(hide, Math.max(0, 400 - (Date.now() - t0))); }
+      if (document.readyState === 'complete' || document.readyState === 'interactive') scheduleHide();
+      else document.addEventListener('DOMContentLoaded', scheduleHide);
+      setTimeout(hide, 900);
+    })();
+  </script>
+
+  <!-- ==================== PANEL PRINCIPAL DELIVERY ==================== -->
+  <div id="deliveryAppShell" hidden>
+    <header class="topbar">
+      <div class="topbar__inner">
+        <div class="brand">
+          <img src="/logo-liz-donas.png" alt="Liz Donas">
+          <div>
+            <span class="brand__title">Liz Donas · Delivery</span>
+            <span class="brand__sub" id="drvHeaderInfo">Repartidor</span>
+          </div>
+        </div>
+        <div class="topbar__actions">
+          <button class="btn btn--ghost btn--sm" type="button" id="btnEnablePushDel" title="Activar notificaciones Web Push">
+            <i class="fa-solid fa-bell"></i> <span id="lblPushDel">Activar Avisos</span>
+          </button>
+          <button class="btn btn--ghost btn--sm" type="button" id="btnDelLogout" title="Cerrar sesión">
+            <i class="fa-solid fa-right-from-bracket"></i> Salir
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- 1. Disponibilidad -->
+      <section class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <div>
+            <h3 style="font-size:18px"><i class="fa-solid fa-signal" style="color:var(--mint)"></i> Tu Disponibilidad</h3>
+            <p style="margin:3px 0 0;font-size:12.5px;color:var(--ink-2)">El administrador verá tu estado en vivo y recibirá aviso cuando estés disponible.</p>
+          </div>
+          <span class="badge badge--entregado" id="drvCurrentStatusPill">🟢 Disponible</span>
+        </div>
+        <div class="avail-grid">
+          <button type="button" class="avail-btn" data-status="disponible">
+            <i class="fa-solid fa-circle-check" style="color:var(--ok)"></i>
+            <span>Disponible</span>
+          </button>
+          <button type="button" class="avail-btn" data-status="ocupado">
+            <i class="fa-solid fa-motorcycle" style="color:var(--warn)"></i>
+            <span>Ocupado</span>
+          </button>
+          <button type="button" class="avail-btn" data-status="desconectado">
+            <i class="fa-solid fa-moon" style="color:#6b7280"></i>
+            <span>Desconectado</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. Filtro Diario + KPIs -->
+      <section class="card" style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <i class="fa-regular fa-calendar" style="color:var(--mint-700)"></i>
+          <strong style="font-size:13.5px;color:var(--choco)">Jornada:</strong>
+          <input type="date" id="deliveryDateFilter" class="input" style="height:36px;width:auto;padding:0 10px;font-size:13px" aria-label="Filtrar entregas por día">
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn btn--mint btn--sm" id="btnFilterToday">Hoy</button>
+          <button type="button" class="btn btn--outline btn--sm" id="btnFilterAll">Ver Todo</button>
+        </div>
+      </section>
+
+      <section class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi__val" id="kpiDelActive">0</div>
+          <div class="kpi__lbl">Encargos Activos</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__val" id="kpiDelDone">0</div>
+          <div class="kpi__lbl" id="lblKpiDone">Entregados Hoy</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__val" id="kpiDelEarnings">$0.00</div>
+          <div class="kpi__lbl" id="lblKpiEarnings">Ganancia Delivery</div>
+        </div>
+      </section>
+
+      <!-- 3. Lista de encargos -->
+      <section style="display:grid;gap:12px">
+        <div class="tabs">
+          <div class="seg" role="tablist">
+            <button type="button" class="is-active" data-filter="activos">🛵 Activos (<span id="cntActivos">0</span>)</button>
+            <button type="button" data-filter="entregados">✅ Entregados (<span id="cntEntregados">0</span>)</button>
+          </div>
+          <button type="button" class="btn btn--outline btn--sm" id="btnRefreshOrders">
+            <i class="fa-solid fa-rotate"></i> Actualizar
+          </button>
+        </div>
+
+        <div class="orders-list" id="deliveryOrdersList"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toastEl" role="status" aria-live="polite"></div>
+
+  <script src="/pwa-push.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    var $ = function (sel) { return document.querySelector(sel); };
+    var $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+
+    var currentDriver = null;
+    var allOrders = [];
+    var currentFilter = 'activos';
+    var selectedDate = getTodayISO();
+    var showAllDates = false;
+    var pollTimer = null;
+    var toastTimer = null;
+
+    function getTodayISO() {
+      var d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function toast(msg, color) {
+      var el = $('#toastEl');
+      if (!el) return;
+      el.textContent = msg;
+      el.style.background = color || '#3b1f14';
+      el.classList.add('is-show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.classList.remove('is-show'); }, 3200);
+    }
+
+    function getSavedDriver() {
+      try {
+        var raw = localStorage.getItem('liz_delivery_session');
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    function saveDriverSession(drv) {
+      currentDriver = drv;
+      try {
+        if (drv) localStorage.setItem('liz_delivery_session', JSON.stringify(drv));
+        else localStorage.removeItem('liz_delivery_session');
+      } catch (e) {}
+    }
+
+    function renderAvailability(st) {
+      var cur = st || 'disponible';
+      $$('.avail-btn').forEach(function (b) {
+        b.classList.toggle('is-active', b.getAttribute('data-status') === cur);
+      });
+      var pill = $('#drvCurrentStatusPill');
+      if (pill) {
+        if (cur === 'disponible') {
+          pill.className = 'badge badge--entregado';
+          pill.textContent = '🟢 Disponible';
+        } else if (cur === 'ocupado') {
+          pill.className = 'badge badge--pendiente';
+          pill.textContent = '🟡 Ocupado';
+        } else {
+          pill.className = 'badge badge--anulado';
+          pill.textContent = '⚪ Desconectado';
+        }
+      }
+    }
+
+    function renderOrders() {
+      var todayStr = getTodayISO();
+      var activeOrders = allOrders.filter(function (o) {
+        return o.status === 'pendiente' || o.status === 'en_camino' || o.status === 'en_proceso';
+      });
+      var doneOrders = allOrders.filter(function (o) {
+        if (o.status !== 'entregado') return false;
+        if (showAllDates) return true;
+        var oDate = o.deliveredDate || o.date;
+        return oDate === selectedDate;
+      });
+
+      $('#kpiDelActive').textContent = activeOrders.length;
+      $('#kpiDelDone').textContent = doneOrders.length;
+      $('#cntActivos').textContent = activeOrders.length;
+      $('#cntEntregados').textContent = doneOrders.length;
+
+      // Solo suma la tarifa de envío (deliveryFee), nunca el precio de las donas
+      var totalDeliveryFees = doneOrders.reduce(function (acc, o) { return acc + Number(o.deliveryFee || 0); }, 0);
+      $('#kpiDelEarnings').textContent = '$' + totalDeliveryFees.toFixed(2);
+
+      var lblDone = $('#lblKpiDone');
+      var lblEarn = $('#lblKpiEarnings');
+      if (showAllDates) {
+        if (lblDone) lblDone.textContent = 'Entregados (Total)';
+        if (lblEarn) lblEarn.textContent = 'Delivery Total';
+      } else if (selectedDate === todayStr) {
+        if (lblDone) lblDone.textContent = 'Entregados Hoy';
+        if (lblEarn) lblEarn.textContent = 'Delivery Hoy';
+      } else {
+        if (lblDone) lblDone.textContent = 'Entregados (' + selectedDate + ')';
+        if (lblEarn) lblEarn.textContent = 'Delivery (' + selectedDate + ')';
+      }
+
+      var list = currentFilter === 'activos' ? activeOrders : doneOrders;
+      var container = $('#deliveryOrdersList');
+      if (!list.length) {
+        var emptyTitle = currentFilter === 'activos'
+          ? 'No tienes encargos activos ahora mismo'
+          : (showAllDates ? 'Aún no has completado entregas' : (selectedDate === todayStr ? 'Hoy aún no tienes entregas completadas' : 'No hiciste entregas el ' + selectedDate));
+        container.innerHTML = '<div class="empty-state">' +
+          '<i class="fa-solid fa-box-open" style="font-size:32px;color:var(--mint);margin-bottom:8px;display:block"></i>' +
+          '<strong>' + emptyTitle + '</strong>' +
+          '<p style="margin:6px 0 0;font-size:13px">' + (currentFilter === 'activos' ? 'Asegúrate de estar en estado "Disponible" y con los avisos Push activados para recibir nuevos pedidos.' : 'Tu jornada diaria empieza limpia en $0.00 cada día. Usa el calendario arriba si quieres consultar otro día.') + '</p>' +
+        '</div>';
+        return;
+      }
+
+      var statusLabels = {
+        pendiente: '🟡 Pendiente',
+        en_camino: '🛵 En Camino',
+        en_proceso: '🟡 En Proceso',
+        entregado: '✅ Entregado',
+        anulado: '🔴 Anulado'
+      };
+
+      container.innerHTML = list.map(function (o) {
+        var cleanPhone = String(o.phone || '').replace(/[^\d]/g, '');
+        if (cleanPhone.length === 11 && cleanPhone.indexOf('0') === 0) cleanPhone = '58' + cleanPhone.slice(1);
+        var waLink = cleanPhone ? ('https://wa.me/' + cleanPhone + '?text=' + encodeURIComponent('¡Hola ' + o.name + '! Soy ' + (currentDriver.nombre || 'tu repartidor') + ' de Liz Donas 🍩🛵. Voy en camino con tu pedido #' + (o.dbId || o.id) + '.')) : '';
+        var itemsHtml = (o.items || []).map(function (it) {
+          var extras = [];
+          if (it.filling) extras.push('Relleno: ' + it.filling);
+          if (it.classic) extras.push('Clásico: ' + it.classic);
+          if (it.premium && it.premium.indexOf('N/A') === -1) extras.push('Premium: ' + it.premium);
+          if (it.notes) extras.push('Nota: ' + it.notes);
+          return '<div><strong>' + it.quantity + 'x ' + esc(it.name) + '</strong>' +
+            (extras.length ? '<br><small style="color:var(--ink-2)">' + esc(extras.join(' · ')) + '</small>' : '') +
+          '</div>';
+        }).join('');
+
+        var payText = o.paymentMethod === 'efectivo'
+          ? 'Efectivo USD ($' + Number(o.totalUSD || 0).toFixed(2) + (o.changeUSD != null ? ' · Vuelto: $' + Number(o.changeUSD).toFixed(2) : '') + ')'
+          : 'Pago Móvil / Transf. ($' + Number(o.totalUSD || 0).toFixed(2) + ' / Bs. ' + esc(o.totalBs || '0') + ')';
+
+        var proofBtn = (o.paymentProofUrl || o.paymentProofImage)
+          ? '<a class="btn btn--outline btn--sm" href="' + esc(o.paymentProofUrl || o.paymentProofImage) + '" target="_blank" rel="noopener"><i class="fa-solid fa-camera"></i> Ver Comprobante</a>'
+          : '';
+
+        var actionBtns = '';
+        if (o.status !== 'entregado' && o.status !== 'anulado') {
+          if (o.status !== 'en_camino') {
+            actionBtns += '<button type="button" class="btn btn--warn btn--sm" data-order-action="en_camino" data-code="' + esc(o.id) + '"><i class="fa-solid fa-motorcycle"></i> Salir En Camino</button>';
+          }
+          actionBtns += '<button type="button" class="btn btn--ok btn--sm" data-order-action="entregado" data-code="' + esc(o.id) + '"><i class="fa-solid fa-circle-check"></i> Marcar Entregado</button>';
+        }
+
+        return '<article class="order-card ' + (o.status === 'entregado' ? 'order-card--done' : '') + '">' +
+          '<div class="order-head">' +
+            '<div>' +
+              '<strong style="font-size:16px;color:var(--choco)">Pedido #' + esc(o.dbId || '') + ' · ' + esc(o.id) + '</strong>' +
+              '<div style="font-size:12px;color:var(--ink-2);margin-top:2px">' + esc(o.date) + ' · ' + esc(o.time) + '</div>' +
+            '</div>' +
+            '<span class="badge badge--' + esc(o.status) + '">' + (statusLabels[o.status] || esc(o.status)) + '</span>' +
+          '</div>' +
+          '<div class="info-grid">' +
+            '<div class="info-row"><i class="fa-solid fa-user"></i><div><strong>' + esc(o.name) + '</strong> · ' + esc(o.phone) + '</div></div>' +
+            '<div class="info-row"><i class="fa-solid fa-location-dot" style="color:var(--pink-600)"></i><div><strong>' + esc(o.zone) + '</strong><br>' + esc(o.address) + '</div></div>' +
+            '<div class="info-row"><i class="fa-solid fa-wallet"></i><div>' + payText + '<br><strong style="color:var(--mint-700)">Tu tarifa Delivery: $' + Number(o.deliveryFee || 0).toFixed(2) + ' USD</strong></div></div>' +
+          '</div>' +
+          '<div class="items-box">' + (itemsHtml || '<em>Sin detalle de productos</em>') + '</div>' +
+          '<div class="order-actions">' +
+            actionBtns +
+            (waLink ? '<a class="btn btn--mint btn--sm" href="' + waLink + '" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp Cliente</a>' : '') +
+            (o.phone ? '<a class="btn btn--outline btn--sm" href="tel:' + esc(o.phone) + '"><i class="fa-solid fa-phone"></i> Llamar</a>' : '') +
+            proofBtn +
+          '</div>' +
+        '</article>';
+      }).join('');
+    }
+
+    function fetchMyOrders(silent) {
+      if (!currentDriver || !currentDriver.id) return;
+      fetch('/api/delivery/orders?repartidorId=' + encodeURIComponent(currentDriver.id))
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res && res.ok) {
+            allOrders = res.orders || [];
+            if (res.driver && res.driver.estado_disponibilidad) {
+              currentDriver.estado_disponibilidad = res.driver.estado_disponibilidad;
+              saveDriverSession(currentDriver);
+              renderAvailability(currentDriver.estado_disponibilidad);
+            }
+            renderOrders();
+            if (!silent) toast('Encargos actualizados', '#1fbdb2');
+          }
+        })
+        .catch(function () {});
+    }
+
+    function showPanel(drv) {
+      saveDriverSession(drv);
+      $('#deliveryAppShell').hidden = false;
+      $('#drvHeaderInfo').textContent = drv.nombre + (drv.vehiculo ? ' · ' + drv.vehiculo : '') + (drv.placa ? ' (' + drv.placa + ')' : '');
+      renderAvailability(drv.estado_disponibilidad || 'disponible');
+      fetchMyOrders(true);
+      updatePushButtonState();
+
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(function () { fetchMyOrders(true); }, 20000);
+    }
+
+    function updatePushButtonState() {
+      if (!window.LizPWA) return;
+      window.LizPWA.getCurrentSubscription().then(function (sub) {
+        var lbl = $('#lblPushDel');
+        if (lbl) lbl.textContent = sub ? 'Avisos Activos ✅' : 'Activar Avisos';
+      });
+    }
+
+    // Cambiar disponibilidad
+    $$('.avail-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (!currentDriver) return;
+        var st = this.getAttribute('data-status');
+        renderAvailability(st);
+        fetch('/api/delivery/availability', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ repartidorId: currentDriver.id, estado: st })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (res && res.ok) {
+              currentDriver.estado_disponibilidad = st;
+              saveDriverSession(currentDriver);
+              toast('Estado actualizado y notificado al administrador.', '#1fbdb2');
+            } else {
+              toast((res && res.error) || 'No se pudo actualizar el estado.', '#ef4444');
+            }
+          });
+      });
+    });
+
+    // Filtros
+    $$('.seg button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        $$('.seg button').forEach(function (b) { b.classList.remove('is-active'); });
+        this.classList.add('is-active');
+        currentFilter = this.getAttribute('data-filter');
+        renderOrders();
+      });
+    });
+
+    // Acciones en tarjetas de pedidos
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-order-action]');
+      if (!btn || !currentDriver) return;
+      var action = btn.getAttribute('data-order-action');
+      var code = btn.getAttribute('data-code');
+      btn.disabled = true;
+      fetch('/api/delivery/order-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ repartidorId: currentDriver.id, codigoPedido: code, status: action })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res && res.ok) {
+            toast(action === 'entregado' ? '✅ ¡Pedido marcado como ENTREGADO!' : '🛵 Pedido marcado EN CAMINO', '#10b981');
+            fetchMyOrders(true);
+          } else {
+            btn.disabled = false;
+            toast((res && res.error) || 'No se pudo actualizar.', '#ef4444');
+          }
+        })
+        .catch(function () {
+          btn.disabled = false;
+          toast('Error de conexión.', '#ef4444');
+        });
+    });
+
+    $('#btnRefreshOrders').addEventListener('click', function () { fetchMyOrders(false); });
+
+    // Filtro de fecha diario (por defecto HOY para que cada día empiece limpio)
+    var dateInp = $('#deliveryDateFilter');
+    function syncDateFilterButtons() {
+      if (dateInp) dateInp.value = selectedDate;
+      var bToday = $('#btnFilterToday');
+      var bAll = $('#btnFilterAll');
+      if (bToday) {
+        bToday.className = (!showAllDates && selectedDate === getTodayISO()) ? 'btn btn--mint btn--sm' : 'btn btn--outline btn--sm';
+      }
+      if (bAll) {
+        bAll.className = showAllDates ? 'btn btn--choco btn--sm' : 'btn btn--outline btn--sm';
+      }
+    }
+    syncDateFilterButtons();
+
+    if (dateInp) {
+      dateInp.addEventListener('change', function (e) {
+        if (e.target.value) {
+          selectedDate = e.target.value;
+          showAllDates = false;
+          syncDateFilterButtons();
+          renderOrders();
+        }
+      });
+    }
+    var btnToday = $('#btnFilterToday');
+    if (btnToday) {
+      btnToday.addEventListener('click', function () {
+        selectedDate = getTodayISO();
+        showAllDates = false;
+        syncDateFilterButtons();
+        renderOrders();
+      });
+    }
+    var btnAll = $('#btnFilterAll');
+    if (btnAll) {
+      btnAll.addEventListener('click', function () {
+        showAllDates = true;
+        syncDateFilterButtons();
+        renderOrders();
+      });
+    }
+
+    $('#btnDelLogout').addEventListener('click', function () {
+      if (pollTimer) clearInterval(pollTimer);
+      saveDriverSession(null);
+      try { localStorage.removeItem('liz_user_session'); } catch (e) {}
+      window.location.replace('index.html#login');
+    });
+
+    // Botón Web Push (VAPID)
+    $('#btnEnablePushDel').addEventListener('click', function () {
+      if (!window.LizPWA || !currentDriver) return;
+      window.LizPWA.subscribePush({
+        usuarioId: currentDriver.usuarioId || null,
+        repartidorId: currentDriver.id,
+        rol: 'delivery'
+      }).then(function (res) {
+        if (res && res.ok) {
+          toast('🔔 ¡Notificaciones Push activadas! Te avisaremos al instante de nuevos encargos.', '#10b981');
+          updatePushButtonState();
+          window.LizPWA.sendTestPush('🛵 Liz Donas Delivery', 'Notificaciones activadas para ' + currentDriver.nombre, '/delivery.html');
+        } else {
+          toast((res && res.error) || 'No se pudieron activar las notificaciones.', '#ef4444');
+        }
+      });
+    });
+
+    // Verificar sesión activa; si no hay sesión de delivery, redirigir al login único en index.html
+    var saved = getSavedDriver();
+    if (saved && saved.id) {
+      showPanel(saved);
+    } else {
+      window.location.replace('index.html#login');
+    }
+  })();
+  </script>
+</body>
+</html>
